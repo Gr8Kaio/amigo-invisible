@@ -52,7 +52,7 @@ const decodificar = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace
 const app = document.getElementById('app');
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = location.origin + location.pathname;
-const pie = '<footer>v1.0.1</footer>';
+const pie = '<footer>v1.0.2</footer>';
 
 function vistaResultado(datos) {
   const { g, r } = JSON.parse(decodificar(datos));
@@ -78,15 +78,18 @@ function vistaOrganizador() {
     const salida = document.getElementById('salida');
     const err = m => salida.innerHTML = `<p class="error">${esc(m)}</p>`;
     const nombres = document.getElementById('nombres').value.split('\n').map(s => s.trim()).filter(Boolean);
-    const clave = s => s.toLowerCase();
+    // ignora mayúsculas, tildes y espacios de más: "Marilú" == "marilu"
+    const clave = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (nombres.length < 3) return err('Hacen falta al menos 3 personas.');
     if (new Set(nombres.map(clave)).size !== nombres.length) return err('Hay nombres repetidos.');
     const porClave = Object.fromEntries(nombres.map(n => [clave(n), n]));
     const excl = [];
     for (const linea of document.getElementById('excl').value.split('\n').map(s => s.trim()).filter(Boolean)) {
-      const par = linea.split(',').map(s => porClave[clave(s.trim())]);
-      if (par.length !== 2 || par.includes(undefined)) return err(`No entiendo la exclusión "${linea}". Usá dos nombres de la lista separados por coma.`);
-      excl.push(par);
+      const partes = linea.split(',').map(s => s.trim());
+      if (partes.length !== 2) return err(`La exclusión "${linea}" tiene que ser dos nombres separados por una coma.`);
+      const falta = partes.find(s => !porClave[clave(s)]);
+      if (falta !== undefined) return err(`"${falta}" (de la exclusión "${linea}") no está en la lista de participantes.`);
+      excl.push(partes.map(s => porClave[clave(s)]));
     }
     const res = sortear(nombres, excl);
     if (!res) return err('No hay forma de sortear con esas exclusiones. Sacá alguna.');
