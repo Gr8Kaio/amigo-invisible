@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -52,7 +52,7 @@ const decodificar = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace
 const app = document.getElementById('app');
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = location.origin + location.pathname;
-const pie = '<footer>v1.0.0</footer>';
+const pie = '<footer>v1.0.1</footer>';
 
 function vistaResultado(datos) {
   const { g, r } = JSON.parse(decodificar(datos));
@@ -104,9 +104,14 @@ function vistaOrganizador() {
   };
 }
 
-const h = location.hash.slice(1);
-try { h ? vistaResultado(h) : vistaOrganizador(); }
-catch { app.innerHTML = '<p class="error">Este link está roto. Pedile uno nuevo al organizador.</p>' + pie; }
+function mostrar() {
+  const h = location.hash.slice(1);
+  try { h ? vistaResultado(h) : vistaOrganizador(); }
+  catch { app.innerHTML = '<p class="error">Este link está roto. Pedile uno nuevo al organizador.</p>' + pie; }
+}
+mostrar();
+// abrir otro link en la misma pestaña solo cambia el #, y eso no recarga la página
+addEventListener('hashchange', mostrar);
 </script>
 </body>
 </html>
